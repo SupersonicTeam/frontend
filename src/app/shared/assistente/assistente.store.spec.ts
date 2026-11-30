@@ -392,10 +392,41 @@ describe('AssistenteStore — modo síncrono contra /api/assistente/chat', () =>
     expect(store.sugestoes()).toEqual(store.perguntasSugeridas);
   });
 
-  it('a primeira sugestão é o resumo do produtor, e há uma da tabela oficial', () => {
-    expect(store.perguntasSugeridas[0]).toBe('O que eu preciso saber?');
-    expect(store.perguntasSugeridas).toContain('O feijão tem redução de IBS e CBS?');
+  it('as sugestões são exatamente as perguntas medidas contra a Ceres', () => {
+    // A lista é fixada no teste de propósito. Cada uma destas foi rodada contra a Ceres local em
+    // 30/11/2026, três repetições, e respondeu certo. A anterior nesta posição,
+    // "O feijão tem redução de IBS e CBS?", devolvia "Não consegui localizar a base legal" nas
+    // três — e trocar o texto de um atalho sem medir é como ela entrou. Se alguém mudar uma
+    // frase aqui, este teste cai e a medição tem de ser refeita.
+    expect(store.perguntasSugeridas).toEqual([
+      'O que eu preciso saber?',
+      'Quanto eu tenho que pagar este mês?',
+      'O que muda para mim com o IBS e o CBS?',
+      'Quando vence a minha próxima guia?',
+      'A soja tem redução?',
+    ]);
     expect(store.sugestoes()).toEqual(store.perguntasSugeridas);
+  });
+
+  it('a situação da nota entra na pergunta pelo nome, nunca como "nessa situação"', () => {
+    // O defeito: `rotuloSituacao` nomeava 3 dos 12 status e o resto caía em 'nessa situação',
+    // inclusive DEVOLVIDA e AUTORIZADA, as duas mais comuns na demonstração. O produtor lia
+    // "Por que a nota 7 está nessa situação?".
+    for (const [status, esperado] of [
+      ['DEVOLVIDA', 'devolvida'],
+      ['AUTORIZADA', 'autorizada'],
+      ['AGUARDANDO_APROVACAO', 'aguardando a aprovação do escritório'],
+      ['XML_GERADO', 'com o XML gerado'],
+      ['COM_INCONSISTENCIAS', 'com inconsistência'],
+    ] as const) {
+      store.abrirSobreNota(nota({ status, numero: 7 }));
+      flushContexto();
+      httpMock.match((r) => r.url.includes('validacoes')).forEach((r) => r.flush([]));
+
+      expect(store.sugestoes()).toContain(`Por que a nota 7 está ${esperado}?`);
+      expect(store.sugestoes().join(' ')).not.toContain('nessa situação');
+      store.limparNota();
+    }
   });
 
   it('guarda os atalhos também quando não é modo fallback (dado não identificado, #266)', async () => {

@@ -8,6 +8,7 @@ import type { NotaValidacaoResponse } from '@dtos/notas/sefaz.response';
 import type { CeresUso } from '@dtos/assistente/ceres.response';
 import type { AssistenteMensagem, AtalhoCeres } from '@models/assistente-mensagem.model';
 import type { NotaFiscal } from '@models/nota-fiscal.model';
+import type { StatusNotaFiscal } from '@core/enums/status-nota-fiscal.enum';
 import {
   CeresApi,
   CeresCancelada,
@@ -63,6 +64,37 @@ const TELAS: Record<string, { rota: string; rotulo: string }> = {
   APURACAO: { rota: '/tributario', rotulo: 'Impostos' },
   CREDITOS: { rota: '/tributario', rotulo: 'Impostos' },
   CALENDARIO: { rota: '/calendario', rotulo: 'Prazos' },
+};
+
+/**
+ * Como cada situação da nota entra na frase "a nota 3221 está ___" do atalho.
+ *
+ * É `Record<StatusNotaFiscal, string>` de propósito: com `strict`, um status novo no enum não
+ * compila sem a frase dele. Antes isto era um `if` de três casos com `'nessa situação'` no fim,
+ * e **nove dos doze status** caíam nesse fim — inclusive `DEVOLVIDA` e `AUTORIZADA`, que são as
+ * duas mais comuns na demonstração. "Por que a nota 3221 está nessa situação?" é o que o produtor
+ * lia.
+ *
+ * Medido em 30/11/2026 contra a Ceres local: a resposta da `consultarNota` é **a mesma** com
+ * "nessa situação" e com "devolvida", porque ela responde pela nota e não pela frase. Isto aqui
+ * não conserta resposta nenhuma — conserta a pergunta que a pessoa lê e manda.
+ *
+ * Os rótulos de tela ficam em `STATUS_NOTA_META`; aqui é a flexão para dentro da frase, que é
+ * outra coisa ("XML gerado" viraria "está XML gerado").
+ */
+const SITUACAO_NA_FRASE: Record<StatusNotaFiscal, string> = {
+  RASCUNHO: 'em rascunho',
+  COM_INCONSISTENCIAS: 'com inconsistência',
+  XML_GERADO: 'com o XML gerado',
+  AUTORIZADA: 'autorizada',
+  REJEITADA: 'rejeitada',
+  PENDENTE_SEFAZ: 'aguardando a confirmação da SEFAZ',
+  CANCELADA: 'cancelada',
+  AGUARDANDO_APROVACAO: 'aguardando a aprovação do escritório',
+  APROVADA: 'aprovada',
+  DEVOLVIDA: 'devolvida',
+  ENVIANDO: 'em envio',
+  CANCELANDO: 'em cancelamento',
 };
 
 function traduzirAtalhos(codigos: readonly string[] | undefined): AtalhoCeres[] {
@@ -123,15 +155,28 @@ export class AssistenteStore {
   /**
    * A primeira é a vitrine: "O que eu preciso saber?" cai no `resumoDoProdutor` e traz, numa
    * resposta só, atraso, prazos, notas paradas, pedidos do escritório e notas a conferir
-   * (backend#266). A do feijão mostra a tabela oficial do IBS/CBS, com o artigo citado
-   * (backend#283).
+   * (backend#266). Medida em 30/11/2026 com o modelo quente: 11 s, três repetições.
+   *
+   * **Toda pergunta desta lista é medida antes de entrar.** A última era
+   * "O feijão tem redução de IBS e CBS?" e falhava sempre: três repetições contra a Ceres local
+   * em 30/11/2026 devolveram "Não consegui localizar a base legal para responder isso". Ela
+   * apostava na tabela oficial de classificação tributária da backend#283, que continua **aberta
+   * e na milestone pós-banca**.
+   *
+   * O que a medição mostrou é que o problema é a **frase**, não o produto: "A soja tem redução
+   * de IBS e CBS?" também dá `FORA_DE_ESCOPO` nas três repetições, enquanto "A soja tem
+   * redução?" dá `DADOS` em 6,6 s com duas citações, nomeando o NCM 1201.10.00 e os 60%. O
+   * sufixo "de IBS e CBS" é que empurra o classificador do backend para fora de escopo. A forma
+   * curta é a do gabarito do backend (`docs/avaliacao/gabarito-ceres.json`) e a da conferência
+   * dele (`conferencia-ceres.py`, lista `LIVRES`) — e soja é a cultura do produtor da
+   * demonstração.
    */
   readonly perguntasSugeridas = [
     'O que eu preciso saber?',
     'Quanto eu tenho que pagar este mês?',
     'O que muda para mim com o IBS e o CBS?',
     'Quando vence a minha próxima guia?',
-    'O feijão tem redução de IBS e CBS?',
+    'A soja tem redução?',
   ];
 
   /**
@@ -569,9 +614,6 @@ export class AssistenteStore {
   }
 
   private rotuloSituacao(nota: NotaFiscal): string {
-    if (nota.status === 'COM_INCONSISTENCIAS') return 'com inconsistência';
-    if (nota.status === 'REJEITADA') return 'rejeitada';
-    if (nota.status === 'RASCUNHO') return 'em rascunho';
-    return 'nessa situação';
+    return SITUACAO_NA_FRASE[nota.status];
   }
 }
