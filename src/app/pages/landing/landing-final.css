@@ -86,6 +86,24 @@ footer {
 .rodape-grade a:hover {
   color: var(--fg);
 }
+/* A base legal (#227): letra pequena, largura de leitura, acima da linha final. É texto de lei
+   num rodapé — tem de ser legível e não pode competir com o resto. */
+.base-legal {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.base-legal h3 {
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+}
+.base-legal p {
+  margin: 0;
+  max-width: 70ch;
+}
+
 .linha-final {
   margin-top: 2.5rem;
   padding-top: 1.25rem;
