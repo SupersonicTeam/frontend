@@ -24,6 +24,7 @@
 //    só de desenvolvimento, desligada por uma constante de compilação (`define` PREVIA_LANDING).
 // 7. (#212) um marcador de rascunho ("Murillo", `TODO:`, `lorem ipsum`) chegou ao que o navegador
 //    baixa, ou o texto da landing ainda tem um `[falta preencher]` entre colchetes.
+// 8. (#224) a entrada do hero anima `transform`, o que trava o parallax dos cartões.
 //
 // Node puro, sem dependência. Uso: `node scripts/conferir-build-producao.mjs` (depois do build).
 
@@ -195,6 +196,56 @@ if (versaoDoMotion) {
       falhas.push('licencas-terceiros.txt está sem o texto da licença MIT do Motion.');
     }
   }
+}
+
+// 8. (#224) A entrada do hero não pode animar `transform`.
+//
+// O `.janela` e os `.cartao-flutua` carregam o parallax do ponteiro em
+// `transform: translate3d(calc(var(--px) * Npx), ...)`. Uma animação com
+// `animation-fill-mode: both` cujo último quadro é `transform: none` continua valendo depois de
+// terminar e ganha da declaração do elemento: o parallax fica preso em identidade. Foi o que
+// aconteceu entre a #215 e a #224 — o código do ponteiro rodava, escrevia `--px`, tinha teste de
+// unidade, e nada se mexia na tela. A entrada anda em `translate`/`scale`, que **compõem** com
+// `transform` em vez de substituí-lo.
+//
+// A conferência é no CSS publicado, não no fonte: é lá que dá para ver o que o navegador recebe.
+// O CSS de um componente adiado não sai como `.css`: ele viaja como texto dentro do `.js` do
+// chunk. Procurar só nos `.css` encontraria o `@keyframes entra` global do `styles.css` e
+// aprovaria a landing sem nunca tê-la lido.
+const comEstilo = [...bundles, ...arquivos(DIST, (nome) => nome.endsWith('.css'))];
+const NOMES_DE_ENTRADA = ['entra-lp', 'entra-lp-cartao'];
+let keyframesVistos = 0;
+for (const caminho of comEstilo) {
+  const texto = readFileSync(caminho, 'utf8');
+  for (const nome of NOMES_DE_ENTRADA) {
+    for (const abertura of [...texto.matchAll(new RegExp(`@keyframes ${nome}\s*\{`, 'g'))]) {
+      let i = abertura.index + abertura[0].length;
+      let nivel = 1;
+      while (i < texto.length && nivel > 0) {
+        if (texto[i] === '{') nivel++;
+        else if (texto[i] === '}') nivel--;
+        i++;
+      }
+      const corpo = texto.slice(abertura.index, i);
+      keyframesVistos++;
+      if (/[^-]transform\s*:/.test(corpo)) {
+        falhas.push(
+          `@keyframes ${nome} anima "transform" em ${relative(RAIZ, caminho)}: com ` +
+            'fill-mode both isso trava o parallax do hero em identidade depois da entrada. ' +
+            'Use translate/scale, que compõem com transform.',
+        );
+      }
+    }
+  }
+}
+
+// Conferência que não acha nada não conferiu nada: se os nomes mudarem, isto avisa em vez de
+// passar calado.
+if (!keyframesVistos) {
+  falhas.push(
+    `nenhum @keyframes ${NOMES_DE_ENTRADA.join(' ou ')} foi encontrado no build: a entrada do ` +
+      'hero mudou de nome e esta conferência virou enfeite.',
+  );
 }
 
 if (falhas.length) {

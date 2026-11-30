@@ -196,20 +196,10 @@
   opacity: 0;
 }
 
-/* Fundo: fileiras de lavoura em perspectiva e o sol baixo. Rascunho em CSS — a textura de
-   verdade entra depois, fora do caminho crítico do LCP (ver a #215). */
-.hero-fileiras {
-  position: absolute;
-  inset: 0 0 auto 38%;
-  height: 100%;
-  background-image: repeating-linear-gradient(
-    118deg,
-    color-mix(in srgb, var(--primary) 9%, transparent) 0 2px,
-    transparent 2px 28px
-  );
-  mask-image: radial-gradient(ellipse 70% 60% at 65% 45%, #000 20%, transparent 75%);
-  pointer-events: none;
-}
+/* O sol baixo, em CSS. É o fundo de quem não tem WebGL — com ele, quem desenha é o
+   `hero-luz.ts`, e este bloco some sob a classe `luz-ligada`. As fileiras da lavoura eram um
+   `repeating-linear-gradient` aqui e foram para o shader na #224: listra paralela de espessura
+   fixa não é perspectiva, e no celular, com o hero em pé, virava risco atravessado. */
 .brilho {
   position: absolute;
   top: -18%;
@@ -242,19 +232,47 @@
 }
 
 /* Entradas: o estado final é o padrão; a classe .anima toca a entrada uma vez. Sem ela, nada
-   fica invisível — é a regra da #174, e o que o protótipo fazia ao contrário. */
-@keyframes entra {
+   fica invisível — é a regra da #174, e o que o protótipo fazia ao contrário.
+
+   A entrada anda em `translate`, a propriedade independente, e **não** em `transform` (#224).
+   Com `transform` e `animation-fill-mode: both`, o último quadro — `transform: none` — continua
+   valendo depois que a animação termina e ganha da declaração do próprio elemento. A moldura e os
+   cartões do hero têm `transform: translate3d(...)` com as variáveis do parallax: eles ficavam
+   presos em `none` e o parallax, que parecia pronto desde a #215, nunca mexeu um pixel. Medido
+   em 30/11: `--px` em 1 e a matriz do `.janela` em identidade. `translate` e `scale` compõem com
+   `transform` em vez de substituí-lo.
+
+   O sufixo `-lp` não é enfeite: o `styles.css` do app já tem um `@keyframes entra` global, e a
+   landing é `ViewEncapsulation.None`, então os dois nomes viviam no mesmo lugar e quem valia era
+   quem fosse injetado por último. Hoje é o da landing; isso não é promessa de ninguém. */
+@keyframes entra-lp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    translate: 0 10px;
   }
   to {
     opacity: 1;
-    transform: none;
+    translate: none;
+  }
+}
+/* Os cartões pousam: entram de um pouco mais longe e de um fio menores. */
+@keyframes entra-lp-cartao {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.965;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+    scale: 1;
   }
 }
 .anima > * {
-  animation: entra 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: entra-lp 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.anima > .cartao-flutua {
+  animation-name: entra-lp-cartao;
 }
 .anima > *:nth-child(2) {
   animation-delay: 0.1s;
