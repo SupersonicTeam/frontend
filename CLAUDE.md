@@ -401,6 +401,17 @@ diferenciais, Ceres, pronto hoje, planos, perguntas, chamada final e rodapé. **
   por seção (`landing-*.css`) porque o orçamento é **por arquivo** (aviso em 4 kB).
 - **`landing-interacoes.ts`**: o `<script>` da prévia em TypeScript, preso à raiz e desfeito no destroy (um `AbortSignal` para todos os
   ouvintes). As âncoras `href="#x"` rolam por código: numa rota que não é a raiz, o navegador iria para `/#x`.
+- **`hero-luz.ts`** (#224): o fundo do hero é um campo de luz em **WebGL** (shader escrito à mão, sem
+  biblioteca; chunk próprio de ~4,9 kB, pedido depois do `load` e de um momento ocioso pelo
+  `AMBIENTE_DA_ANIMACAO`). Três luzes somadas em **espaço linear** mais um ruído de ~1/255 **antes**
+  da quantização: é o ruído que mata o banding do degradê escuro, e ele é o mesmo grão. Distâncias
+  em pixels, com a média geométrica dos lados do hero como unidade — medir em altura fazia a luz
+  cobrir a tela inteira no celular, onde o hero empilha e passa de 1.800 px. O tempo anda em
+  **segundos**, nunca em quadros (num monitor de 165 Hz a luz anda igual à de 60 Hz), com teto por
+  quadro para a aba que voltou do segundo plano não saltar. Para de desenhar fora da tela e em
+  segundo plano; com movimento reduzido desenha **um** quadro e para. Sem WebGL, com o contexto
+  perdido ou com `saveData`, `ligarLuzDoHero` devolve `null`, a classe `luz-ligada` não entra e o
+  `.brilho` em CSS continua sendo o fundo — a luz **nunca** é requisito para ver o hero.
 - **`landing-dados.ts`**: planos e perguntas, desenhados pelo template. **Sem preços**: são proposta do Murillo; cada plano mostra
   "Valor de lançamento em definição" e um "Tenho interesse" por e-mail. Textos com "(Murillo)" seguem pendentes (CNPJ, encarregado).
 - **Rota `/`** (`visitanteNoPrincipal`, em `app.routes.ts`): a landing é de quem chega **sem sessão** ao endereço **principal**

@@ -46,8 +46,14 @@
   --perigo-borda: hsl(0 52% 87%);
   --previa-bg: hsl(142 30% 12%);
   --previa-fg: hsl(80 20% 92%);
-  --sombra: 0 1px 2px hsl(142 30% 12% / 0.06), 0 8px 24px hsl(142 30% 12% / 0.08);
-  --sombra-alta: 0 2px 6px hsl(142 30% 12% / 0.08), 0 24px 48px hsl(142 30% 12% / 0.16);
+  --sombra:
+    0 1px 1px hsl(142 30% 12% / 0.05), 0 2px 4px hsl(142 30% 12% / 0.04),
+    0 6px 12px hsl(142 30% 12% / 0.05), 0 14px 28px hsl(142 30% 12% / 0.06);
+  --sombra-alta:
+    0 1px 2px hsl(142 30% 12% / 0.06), 0 4px 8px hsl(142 30% 12% / 0.06),
+    0 12px 24px hsl(142 30% 12% / 0.08), 0 28px 56px hsl(142 30% 12% / 0.1),
+    0 56px 96px hsl(142 30% 12% / 0.08);
+  --luz-de-cima: inset 0 1px 0 hsl(0 0% 100% / 0.6);
   --font-display: 'Sora', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
   --raio: 14px;
@@ -92,7 +98,17 @@
   --perigo-borda: hsl(0 24% 32%);
   --previa-bg: hsl(80 20% 88%);
   --previa-fg: hsl(142 30% 12%);
-  --sombra: 0 1px 2px #0006, 0 8px 24px #0005;
-  --sombra-alta: 0 2px 6px #0007, 0 24px 48px #0008;
+  /* Sombra em camadas (#224): uma sombra só, com um desfoque só, tem borda — a luz real cai em
+     várias distâncias ao mesmo tempo. Quatro camadas em progressão geométrica, da sombra de
+     contato à ambiente, e a opacidade caindo junto. A `--luz-de-cima` é o filete que a borda de
+     cima recebe de uma luz que vem de cima; é ela que tira o ar de retângulo recortado. */
+  --sombra:
+    0 1px 1px hsl(150 30% 2% / 0.5), 0 2px 4px hsl(150 30% 2% / 0.32),
+    0 6px 12px hsl(150 30% 2% / 0.24), 0 14px 28px hsl(150 30% 2% / 0.18);
+  --sombra-alta:
+    0 1px 2px hsl(150 30% 2% / 0.55), 0 4px 8px hsl(150 30% 2% / 0.4),
+    0 12px 24px hsl(150 30% 2% / 0.3), 0 28px 56px hsl(150 30% 2% / 0.24),
+    0 56px 96px hsl(150 30% 2% / 0.16);
+  --luz-de-cima: inset 0 1px 0 hsl(80 20% 94% / 0.07);
   color-scheme: dark;
 }

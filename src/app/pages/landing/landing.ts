@@ -9,6 +9,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { DOMINIO_BASE } from '@core/utils/host-escritorio';
 import { PreferenciaMovimentoService } from '@core/services/preferencia-movimento.service';
+import { AMBIENTE_DA_ANIMACAO } from '@shared/animacao/animacao-landing.service';
 import { DADOS_EMPRESA } from './dados-empresa';
 import { JornadaMilho } from './jornada/jornada-milho';
 import {
@@ -70,8 +71,9 @@ export class LandingPage {
   constructor() {
     const raiz = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
+    const ambiente = inject(AMBIENTE_DA_ANIMACAO);
     afterNextRender(() => {
-      const desligar = ligarInteracoes(raiz, () => this.movimento.reduzido());
+      const desligar = ligarInteracoes(raiz, () => this.movimento.reduzido(), ambiente);
       destroyRef.onDestroy(desligar);
     });
   }
