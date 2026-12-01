@@ -32,6 +32,12 @@ header.topo .miolo {
   gap: 1rem;
   min-height: 64px;
 }
+/* O link da marca tinha a altura da imagem, 34 px (#218). */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .logo img {
   display: block;
   height: 34px;
@@ -52,11 +58,15 @@ nav.secoes {
   margin-left: 1rem;
 }
 nav.secoes a {
+  /* 40 px medidos em 1440 (#218): faltavam 4 para os 44 do design system. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--muted);
   text-decoration: none;
   font-size: 0.92rem;
   font-weight: 500;
-  padding: 0.5rem 0.6rem;
+  padding: 0 0.6rem;
   border-radius: 8px;
 }
 nav.secoes a:hover {
@@ -111,6 +121,11 @@ nav.secoes a:hover {
   gap: 0.25rem;
 }
 .pular {
+  /* 26 px quando aparecia (#218): e o primeiro alvo de quem navega por teclado. A altura fica
+     aqui, e nao so no :focus, porque o alvo existe antes de ele receber o foco. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   position: absolute;
   left: -9999px;
 }

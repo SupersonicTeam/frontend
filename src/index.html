@@ -8,6 +8,10 @@
   <!-- #175: o subdominio do escritorio nao vai no Referer a terceiros (Google Fonts). O slug pode ser
        dado pessoal. Em www nada muda: o Caddy ja manda Referrer-Policy: no-referrer. -->
   <meta name="referrer" content="no-referrer">
+  <!-- A barra do navegador acompanha a pagina (#218). As cores sao as mesmas do esqueleto abaixo,
+       que e o que aparece antes de o Angular subir. -->
+  <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141a16" media="(prefers-color-scheme: dark)">
   <!-- SVG primeiro (nitido em qualquer densidade); o .ico fica de reserva para
        navegador antigo que nao aceita favicon vetorial.
 

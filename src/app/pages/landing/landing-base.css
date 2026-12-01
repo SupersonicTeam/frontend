@@ -109,6 +109,9 @@ html {
   min-height: 44px;
   padding: 0 1.15rem;
   border-radius: var(--raio-ctl);
+  /* `justify-content` centra a caixa do texto; quando ele quebra, sao as LINHAS que ficam a
+     esquerda sem isto (#218). */
+  text-align: center;
   font: 600 0.95rem var(--font-body);
   text-decoration: none;
   cursor: pointer;

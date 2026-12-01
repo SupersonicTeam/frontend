@@ -79,7 +79,8 @@ footer {
 .rodape-grade a {
   color: var(--muted);
   text-decoration: none;
-  min-height: 32px;
+  /* 32 px ate 30/11: passava na WCAG 2.5.8 (24) e nao no design system (44). (#218) */
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
 }

@@ -20,6 +20,12 @@
   gap: 0.5rem 1.5rem;
 }
 .fund-lista a {
+  /* 19 px medidos em 30/11 (#218). A WCAG 2.5.8 pede 24 e o design system do projeto, 44; estes
+     sao alvos soltos numa lista, nao links no meio de uma frase, entao a isencao de alvo inline
+     nao vale para eles. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--fg);
   font-weight: 600;
   text-decoration-color: var(--border);

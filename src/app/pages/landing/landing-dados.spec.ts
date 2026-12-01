@@ -20,8 +20,13 @@ describe('dados da landing', () => {
     }
   });
 
-  it('o botão do plano é "Tenho interesse", e o do Rede é uma conversa', () => {
-    expect(rotuloDoPlano(PLANOS_PRODUTOR[0]!)).toBe('Tenho interesse no plano Essencial');
+  it('o botão do plano é curto, e o do Rede é uma conversa', () => {
+    // Curto porque "Tenho interesse no plano Profissional" quebrava em duas linhas no cartão
+    // (#218). O limite não é estético: a segunda linha saía alinhada à esquerda.
+    for (const plano of PLANOS_PRODUTOR) {
+      if (!plano.rede) expect(rotuloDoPlano(plano).length).toBeLessThanOrEqual(24);
+    }
+    expect(rotuloDoPlano(PLANOS_PRODUTOR[0]!)).toBe('Quero o Essencial');
     expect(rotuloDoPlano(PLANOS_ESCRITORIO[2]!)).toBe('Falar sobre o plano Rede');
   });
 

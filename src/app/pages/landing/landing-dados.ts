@@ -81,7 +81,10 @@ export const PLANOS_ESCRITORIO: readonly PlanoLanding[] = [
 
 /** O texto do botão do plano. */
 export function rotuloDoPlano(plano: PlanoLanding): string {
-  return plano.rede ? 'Falar sobre o plano Rede' : `Tenho interesse no plano ${plano.nome}`;
+  // Era "Tenho interesse no plano X" e quebrava em duas linhas no cartao mais estreito: medido
+  // em 30/11, so o "Profissional" quebrava (2 linhas, 45 px contra 44 dos outros), e a segunda
+  // linha saia alinhada a esquerda. Encurtar resolve nos tres sem depender da largura (#218).
+  return plano.rede ? 'Falar sobre o plano Rede' : `Quero o ${plano.nome}`;
 }
 
 /** O `mailto:` do botão do plano, com o assunto já escrito. */
