@@ -1,7 +1,9 @@
 <!-- Sem manifesto, sem seção: é ilustração, e a landing fica inteira sem ela. -->
 @if (store.estado() !== 'falhou') {
   <section class="jornada bg-background" aria-labelledby="jornada-titulo">
-    <div class="page-container px-4 pt-16 pb-8 text-center sm:px-6">
+    <!-- Alinhado à esquerda como todas as outras seções da landing (#217): centralizado, este era
+         o único título fora do prumo. -->
+    <div class="page-container px-4 pt-16 pb-8 sm:px-6">
       <h2
         id="jornada-titulo"
         tabindex="-1"
@@ -9,7 +11,7 @@
       >
         Do plantio à nota fiscal
       </h2>
-      <p class="mx-auto mt-3 max-w-[40rem] text-valor text-muted-foreground">
+      <p class="mt-3 max-w-[40rem] text-valor text-muted-foreground">
         A safra tem etapas, e cada uma deixa um registro. Acompanhe o caminho do milho até a nota.
       </p>
     </div>
@@ -18,14 +20,28 @@
       <!-- Altura reservada enquanto o manifesto não chega: a seção não empurra o que vem depois. -->
       <div class="jornada-espera" aria-hidden="true"></div>
     } @else if (animando()) {
-      <div #trilho class="jornada-trilho" [style.height.vh]="alturaDoTrilho()">
+      <!-- A altura vai como custom property, e quem escolhe a unidade é o CSS: o palco mede em
+           `svh` e o trilho media em `vh`, então no celular a barra de endereço sobrava no fim. -->
+      <div #trilho class="jornada-trilho" [style.--trilho-vh]="alturaDoTrilho()">
         <div class="jornada-palco">
           <canvas #tela class="jornada-tela" role="img" [attr.aria-label]="descricao"></canvas>
+
+          <!-- Quanto falta para acabar (#217). Decorativo: a posição da rolagem já é dita pelo
+               navegador, e um `progressbar` vivo aqui só encheria o leitor de tela. -->
+          <div class="jornada-avanco" aria-hidden="true">
+            <div #avanco class="jornada-avanco-cheia"></div>
+          </div>
+
           <span
-            class="absolute top-4 left-4 rounded-full bg-card/85 px-3 py-1 text-apoio text-muted-foreground shadow-suave"
+            class="jornada-selo rounded-full bg-card/85 px-3 py-1 text-apoio text-muted-foreground shadow-suave"
           >
             Ilustração
           </span>
+
+          <!-- Saída, visível desde a primeira cena e alcançável pelo teclado (#217). Quem rola e
+               quer o conteúdo não fica preso em oito telas de animação. O clique é tratado pelo
+               ouvinte delegado da landing, que rola e leva o foco ao título da seção. -->
+          <a class="jornada-pular" href="#o-que-muda">Pular a jornada</a>
 
           <!-- A nota fiscal não é 3D: é HTML por cima do último quadro do carimbo. Assim ela
                segue o tema e é lida pelo leitor de tela. O conteúdo já nasce inteiro no DOM;
