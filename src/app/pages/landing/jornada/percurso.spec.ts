@@ -85,7 +85,7 @@ describe('posicaoDoPercurso', () => {
 
   it('no começo, só o primeiro quadro da primeira etapa', () => {
     expect(posicaoDoPercurso(percurso, TRES, 0)).toEqual({
-      camadas: [{ etapa: 0, quadro: 0, alfa: 1 }],
+      camadas: [{ etapa: 0, quadro: 0, fracao: 0, alfa: 1 }],
       etapaAtiva: 0,
       nota: null,
     });
@@ -94,7 +94,7 @@ describe('posicaoDoPercurso', () => {
   it('no fim, o último quadro da última etapa', () => {
     const { camadas, etapaAtiva } = posicaoDoPercurso(percurso, TRES, 1);
     expect(etapaAtiva).toBe(2);
-    expect(camadas.at(-1)).toEqual({ etapa: 2, quadro: 59, alfa: 1 });
+    expect(camadas.at(-1)).toEqual({ etapa: 2, quadro: 59, fracao: 0, alfa: 1 });
   });
 
   it('fora de 0 a 1 fica nas pontas, sem estourar', () => {
@@ -102,10 +102,34 @@ describe('posicaoDoPercurso', () => {
     expect(posicaoDoPercurso(percurso, TRES, 7)).toEqual(posicaoDoPercurso(percurso, TRES, 1));
   });
 
-  it('no meio de uma etapa, uma camada só, no quadro proporcional', () => {
+  it('no meio de uma etapa, uma camada só, no quadro proporcional e na fração até o seguinte', () => {
+    // 25% de uma etapa de 60 quadros é o quadro 14,75: o 14, com 3/4 do caminho até o 15. O
+    // `Math.round` entregava o 15 e a fração se perdia — é o degrau que a #226 mediu.
     const { camadas, etapaAtiva } = posicaoDoPercurso(percurso, TRES, em(0.92 + 0.25));
     expect(etapaAtiva).toBe(1);
-    expect(camadas).toEqual([{ etapa: 1, quadro: 15, alfa: 1 }]);
+    expect(camadas).toEqual([
+      { etapa: 1, quadro: 14, fracao: expect.closeTo(0.75, 6), alfa: 1 },
+    ]);
+  });
+
+  it('a fração anda dentro de um quadro, sem o quadro mudar', () => {
+    const noExato = (exato: number) =>
+      posicaoDoPercurso(percurso, TRES, em(0.92 + exato / 59)).camadas.at(-1);
+    expect(noExato(20.25)).toMatchObject({ quadro: 20, fracao: expect.closeTo(0.25, 6) });
+    expect(noExato(20.5)).toMatchObject({ quadro: 20, fracao: expect.closeTo(0.5, 6) });
+    expect(noExato(20.75)).toMatchObject({ quadro: 20, fracao: expect.closeTo(0.75, 6) });
+    expect(noExato(21.5)).toMatchObject({ quadro: 21, fracao: expect.closeTo(0.5, 6) });
+  });
+
+  it('etapa de um quadro só não deixa fração: não há seguinte para misturar', () => {
+    const uma = [etapa('marca', { quadros: 1 })];
+    const percursoDeUma = montarPercurso(uma, FUSAO);
+    for (const p of [0, 0.5, 1]) {
+      expect(posicaoDoPercurso(percursoDeUma, uma, p).camadas.at(-1)).toMatchObject({
+        quadro: 0,
+        fracao: 0,
+      });
+    }
   });
 
   it('na fusão, as duas etapas: a anterior por baixo, inteira, e a seguinte entrando', () => {
@@ -160,6 +184,12 @@ describe('posicaoDoPercurso', () => {
         expect(etapaAtiva).toBe(1);
         expect(camadas.at(-1)).toMatchObject({ etapa: 1, quadro: 59 });
         expect(nota).toBeCloseTo(u, 5);
+      }
+    });
+
+    it('o quadro segurado não deixa fração: a nota não anda quadro', () => {
+      for (const u of [0.05, 0.3, 0.8]) {
+        expect(naNota(u).camadas.at(-1)).toMatchObject({ quadro: 59, fracao: 0 });
       }
     });
 
