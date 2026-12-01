@@ -25,7 +25,7 @@
 // 7. (#212) um marcador de rascunho ("Murillo", `TODO:`, `lorem ipsum`) chegou ao que o navegador
 //    baixa, ou o texto da landing ainda tem um `[falta preencher]` entre colchetes.
 // 8. (#227) a base legal voltou a se espalhar pela landing: a lista completa de artigos aparece
-//    em mais de um lugar, ou `art. 137` passa de tres mencoes no texto visivel da pagina.
+//    em mais de um lugar, ou `art. 137` passa de duas mencoes no texto visivel da pagina.
 //
 // Node puro, sem dependência. Uso: `node scripts/conferir-build-producao.mjs` (depois do build).
 
@@ -191,17 +191,15 @@ if (existsSync(TEMPLATE_DA_LANDING)) {
     );
   }
 
-  // Tres e o que a pagina tem hoje: o mockup do hero, o resultado da calculadora e o mockup da
-  // Ceres -- os tres sao o produto citando, nao enfeite. A meta da #227 e dois, e chegar la e
-  // decisao de design (tirar a citacao do cartao do hero ou trocar o exemplo dele), nao conserto.
-  // Este teto existe para nao voltar a crescer enquanto isso nao for decidido.
-  const TETO_ART_137 = 3;
+  // Dois: o resultado da calculadora e o mockup da secao da Ceres, que sao o produto citando.
+  // O cartao do hero tinha a terceira e ela saiu -- decisao do dono em 30/11, porque a mesma
+  // citacao em tres secoes vira ruido e a base legal do hero ja esta na faixa `.fundamentos`.
+  const TETO_ART_137 = 2;
   const art137 = (texto.match(/art\. 137/g) ?? []).length;
   if (art137 > TETO_ART_137) {
     falhas.push(
-      `"art. 137" aparece ${art137} vezes no texto visivel de landing.html (teto ` +
-        `${TETO_ART_137}, meta 2): a mesma citacao repetida de secao em secao e o que a #227 ` +
-        'veio tirar.',
+      `"art. 137" aparece ${art137} vezes no texto visivel de landing.html, e o teto e ` +
+        `${TETO_ART_137}: a mesma citacao repetida de secao em secao e o que a #227 veio tirar.`,
     );
   }
 }
