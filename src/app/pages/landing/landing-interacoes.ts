@@ -1,6 +1,16 @@
 import { EMAIL_CONTATO } from './landing-dados';
 
 /**
+ * O que a landing pergunta ao navegador antes de buscar enfeite — a mesma forma do
+ * `AMBIENTE_DA_ANIMACAO`, que é o que a página passa de verdade. Sem ele (os specs das outras
+ * interações), a luz do hero nem é pedida.
+ */
+export interface AmbienteDaLanding {
+  economiaDeDados(): boolean;
+  quandoOcioso(): Promise<void>;
+}
+
+/**
  * As interações da landing (#174) que mexem direto no DOM: menu, âncoras, a entrada e o parallax
  * do hero, as entradas ao aparecer, a linha do tempo, o simulador, a carteira, a Ceres, as abas dos planos.
  *
@@ -22,7 +32,11 @@ export function limitarParallax(valor: number): number {
   return Math.max(-1, Math.min(1, valor));
 }
 
-export function ligarInteracoes(raiz: HTMLElement, reduzido: () => boolean): () => void {
+export function ligarInteracoes(
+  raiz: HTMLElement,
+  reduzido: () => boolean,
+  ambiente?: AmbienteDaLanding | null,
+): () => void {
   const controle = new AbortController();
   const { signal } = controle;
   const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -152,9 +166,10 @@ export function ligarInteracoes(raiz: HTMLElement, reduzido: () => boolean): () 
   const hero = um('.hero');
   const ponteiroFino =
     typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // O ponteiro mora fora do bloco: o parallax e a luz do hero leem os mesmos dois números.
+  let px = 0;
+  let py = 0;
   if (hero && heroProva && ponteiroFino) {
-    let px = 0;
-    let py = 0;
     let quadro = 0;
     const aplicar = () => {
       quadro = 0;
@@ -188,6 +203,24 @@ export function ligarInteracoes(raiz: HTMLElement, reduzido: () => boolean): () 
     signal.addEventListener('abort', () => {
       if (quadro) cancelAnimationFrame(quadro);
     });
+  }
+
+  // A luz do hero (#224): o campo de luz em WebGL que tira o banding do degradê. Entra depois do
+  // `load` e de um momento ocioso, porque o LCP da landing é o <h1> e luz nenhuma vale disputar
+  // banda com ele. Com `saveData`, não é pedida. Falha de import, de WebGL ou de compilação devolve
+  // `null`, e aí a classe `luz-ligada` não entra e o `.brilho` do CSS continua sendo o fundo.
+  const canvasLuz = um<HTMLCanvasElement>('.hero-luz');
+  if (hero && canvasLuz && ambiente && !ambiente.economiaDeDados()) {
+    let desligarLuz: (() => void) | null = null;
+    signal.addEventListener('abort', () => desligarLuz?.());
+    ambiente
+      .quandoOcioso()
+      .then(() => (signal.aborted ? null : import('./hero-luz')))
+      .then((modulo) => {
+        if (!modulo || signal.aborted) return;
+        desligarLuz = modulo.ligarLuzDoHero(hero, canvasLuz, reduzido, () => [px, py]);
+      })
+      .catch(() => undefined);
   }
 
   // Entradas ao aparecer (uma vez)

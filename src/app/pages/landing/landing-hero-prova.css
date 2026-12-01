@@ -11,21 +11,29 @@
   --px: 0;
   --py: 0;
 }
+/* A aresta virada para a luz fica mais clara que o resto da borda — é o que um objeto iluminado
+   faz, e é o que separa "cartão desenhado" de "cartão numa cena" (#224). A luz do hero vem do
+   alto à direita, então o degradê da borda corre a 200°, de lá para cá. */
 .janela {
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--raio);
-  background: var(--card);
-  box-shadow: var(--sombra-alta);
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(200deg, hsl(80 20% 94% / 0.2), hsl(80 20% 94% / 0.05) 38%, var(--border) 72%)
+      border-box;
+  box-shadow: var(--sombra-alta), var(--luz-de-cima);
   overflow: hidden;
   transform: translate3d(calc(var(--px) * 6px), calc(var(--py) * 6px), 0);
 }
+/* A barra do navegador não é um bloco chapado: ela pega a luz em cima e escurece até a borda,
+   como a moldura de verdade (#224). */
 .janela-barra {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   padding: 0.6rem 0.85rem;
   border-bottom: 1px solid var(--border);
-  background: var(--surface2);
+  background: linear-gradient(var(--card2), var(--surface2));
 }
 .janela-ponto {
   width: 9px;
@@ -109,10 +117,13 @@
 
 .cartao-flutua {
   position: absolute;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--raio);
-  background: var(--card);
-  box-shadow: var(--sombra-alta);
+  background:
+    linear-gradient(var(--card2), var(--card2)) padding-box,
+    linear-gradient(200deg, hsl(80 20% 94% / 0.22), hsl(80 20% 94% / 0.06) 42%, var(--border) 75%)
+      border-box;
+  box-shadow: var(--sombra-alta), var(--luz-de-cima);
   padding: 0.8rem 0.95rem;
 }
 .cartao-aprovado {
