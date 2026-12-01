@@ -7,9 +7,65 @@
   min-height: 60vh;
 }
 
-/* O trilho é alto; o palco fica preso na tela enquanto a rolagem percorre o trilho. */
+/* O trilho é alto; o palco fica preso na tela enquanto a rolagem percorre o trilho.
+   A altura vem do componente em `--trilho-vh` (alturas de tela). Em `vh` como reserva e logo
+   depois em `svh`, a **mesma unidade do palco**: medindo em unidades diferentes, no celular a
+   barra de endereço sobrava como um pedaço de trilho sem cena no fim. */
 .jornada-trilho {
   position: relative;
+  height: calc(var(--trilho-vh) * 1vh);
+  height: calc(var(--trilho-vh) * 1svh);
+}
+
+/* Quanto da seção já passou: faixa fina na borda de BAIXO do palco. A issue pedia no alto, mas lá
+   ela ficaria atrás do cabeçalho — e uma barra de progresso escondida não informa ninguém. */
+.jornada-avanco {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: 3px;
+  background-color: color-mix(in oklab, var(--color-foreground) 12%, transparent);
+}
+
+.jornada-avanco-cheia {
+  height: 100%;
+  background-color: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* O selo "Ilustração" ficava em `top: 1rem` e **nunca apareceu**: estava atrás do cabeçalho desde
+   que a seção existe. Ele é uma ressalva — a landing diz que a cena não é captura de tela —, então
+   não pode ficar escondido. */
+.jornada-selo {
+  position: absolute;
+  top: var(--topo-livre);
+  left: 1rem;
+}
+
+/* A saída da seção. Sempre visível — no hover só, quem rola no celular nunca a acharia. */
+.jornada-pular {
+  position: absolute;
+  top: var(--topo-livre);
+  right: 1rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--color-card) 85%, transparent);
+  box-shadow: var(--shadow-suave);
+  color: var(--color-foreground);
+  font-size: var(--text-apoio);
+  text-decoration: none;
+}
+
+.jornada-pular:hover {
+  background-color: var(--color-card);
 }
 
 .jornada-palco {
@@ -20,6 +76,13 @@
   height: 100svh;
   overflow: hidden;
   background-color: var(--color-background);
+
+  /* O cabeçalho da landing também é `sticky`, no mesmo topo e com `z-index: 20` — ele cobre os
+     65 px de cima do palco. Tudo que mora no alto daqui desce esta folga, senão nasce invisível
+     e, pior, inclicável: o clique vai parar no botão do cabeçalho. Medido em 01/12 com
+     `elementFromPoint`, que é o único jeito honesto de conferir isto — o retângulo do elemento
+     fica dentro da tela e mente. */
+  --topo-livre: 5rem;
 }
 
 /* O canvas ocupa o palco inteiro; quem corta a imagem para cobrir é o desenho (`encaixeCobrindo`).

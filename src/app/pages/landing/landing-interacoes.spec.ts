@@ -59,6 +59,85 @@ describe('a entrada do hero só toca se houver quadro', () => {
 });
 
 /**
+ * As âncoras da landing (#217). Elas não podem ser ligadas uma a uma no início: a jornada 3D está
+ * atrás de um `@defer (on viewport)` e o "Pular a jornada" dela **só existe no DOM depois** que o
+ * visitante chega perto da seção. Um `for` sobre `a[href^="#"]` no `ligarInteracoes` nunca o
+ * alcançaria, e o link cairia no `/#o-que-muda` do navegador — para fora da landing.
+ */
+describe('âncoras da landing', () => {
+  let raiz: HTMLElement;
+  let rolagens: string[];
+
+  let scrollOriginal: typeof Element.prototype.scrollIntoView;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    rolagens = [];
+    raiz = document.createElement('div');
+    raiz.innerHTML = `
+      <a id="de-sempre" href="#o-que-muda">Ver o que muda</a>
+      <section id="o-que-muda"><h2 id="t-muda" tabindex="-1">O que muda</h2></section>`;
+    document.body.append(raiz);
+    // O jsdom não implementa `scrollIntoView`; aqui só interessa em quem ele foi chamado.
+    scrollOriginal = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      rolagens.push(this.id);
+    };
+    // Nem `CSS.escape`, que o manipulador usa para montar o seletor do alvo. Sem isto a exceção
+    // morre dentro do ouvinte, o `preventDefault` nunca roda e o teste acusa o código à toa.
+    if (!globalThis.CSS?.escape) {
+      vi.stubGlobal('CSS', { escape: (s: string) => s.replace(/([^\w-])/g, '\\$1') });
+    }
+  });
+
+  afterEach(() => {
+    raiz.remove();
+    Element.prototype.scrollIntoView = scrollOriginal;
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  const clicar = (id: string) => {
+    const evento = new MouseEvent('click', { bubbles: true, cancelable: true });
+    raiz.querySelector(`#${id}`)?.dispatchEvent(evento);
+    return evento;
+  };
+
+  it('o link que já existia rola até a seção e leva o foco ao título dela', () => {
+    const desligar = ligarInteracoes(raiz, () => true);
+    const evento = clicar('de-sempre');
+    expect(evento.defaultPrevented).toBe(true);
+    expect(rolagens).toEqual(['o-que-muda']);
+    vi.advanceTimersByTime(500);
+    expect(document.activeElement?.id).toBe('t-muda');
+    desligar();
+  });
+
+  it('o link que só nasce depois (a jornada adiada) funciona igual', () => {
+    const desligar = ligarInteracoes(raiz, () => true);
+    const tardio = document.createElement('a');
+    tardio.id = 'tardio';
+    tardio.href = '#o-que-muda';
+    tardio.textContent = 'Pular a jornada';
+    raiz.prepend(tardio);
+
+    const evento = clicar('tardio');
+    expect(evento.defaultPrevented).toBe(true);
+    expect(rolagens).toEqual(['o-que-muda']);
+    vi.advanceTimersByTime(500);
+    expect(document.activeElement?.id).toBe('t-muda');
+    desligar();
+  });
+
+  it('desligado, o clique volta a ser do navegador', () => {
+    const desligar = ligarInteracoes(raiz, () => true);
+    desligar();
+    expect(clicar('de-sempre').defaultPrevented).toBe(false);
+    expect(rolagens).toEqual([]);
+  });
+});
+
+/**
  * O limite do parallax do hero (#215). O ponteiro capturado fora do hero — um arrasto que começou
  * dentro — manda valores sem teto, e sem isto os cartões saem voando.
  */

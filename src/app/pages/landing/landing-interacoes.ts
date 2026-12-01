@@ -119,22 +119,28 @@ export function ligarInteracoes(
 
   // Âncoras da página. O `href="#x"` puro, numa rota que não é a raiz, levaria o navegador a
   // `/#x` e para fora da landing: a rolagem é feita aqui, e o foco vai ao título da seção.
-  for (const link of todos<HTMLAnchorElement>('a[href^="#"]')) {
-    link.addEventListener(
-      'click',
-      (e) => {
-        const id = link.getAttribute('href')?.slice(1);
-        const alvo = id ? raiz.querySelector<HTMLElement>(`#${CSS.escape(id)}`) : null;
-        if (!alvo) return;
-        e.preventDefault();
-        alvo.scrollIntoView({ behavior: reduzido() ? 'auto' : 'smooth', block: 'start' });
-        const secao = alvo.matches('section') ? alvo : alvo.closest('section');
-        const titulo = secao?.querySelector<HTMLElement>('h2[tabindex]');
-        if (titulo) depois(() => titulo.focus({ preventScroll: true }), 400);
-      },
-      { signal },
-    );
-  }
+  //
+  // É **um** ouvinte delegado na raiz, e não um por link: a jornada 3D está atrás de um
+  // `@defer (on viewport)` e o "Pular a jornada" dela só entra no DOM quando o visitante chega
+  // perto da seção (#217). Um laço sobre `a[href^="#"]` aqui no início nunca o alcançaria, e o
+  // link cairia justamente no `/#o-que-muda` que este trecho existe para evitar. Vale para
+  // qualquer seção adiada que venha depois.
+  raiz.addEventListener(
+    'click',
+    (e) => {
+      const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!link) return;
+      const id = link.getAttribute('href')?.slice(1);
+      const alvo = id ? raiz.querySelector<HTMLElement>(`#${CSS.escape(id)}`) : null;
+      if (!alvo) return;
+      e.preventDefault();
+      alvo.scrollIntoView({ behavior: reduzido() ? 'auto' : 'smooth', block: 'start' });
+      const secao = alvo.matches('section') ? alvo : alvo.closest('section');
+      const titulo = secao?.querySelector<HTMLElement>('h2[tabindex]');
+      if (titulo) depois(() => titulo.focus({ preventScroll: true }), 400);
+    },
+    { signal },
+  );
 
   // A entrada do hero (#215), uma vez. O estado final é o padrão: sem a classe, nada fica
   // invisível — era o que o protótipo fazia ao contrário, e numa aba em segundo plano o conteúdo

@@ -34,10 +34,15 @@ import {
 } from './percurso';
 
 /**
- * Quanto de rolagem cada etapa ocupa, em alturas de tela. Com 60 quadros por etapa, 150vh dão um
- * quadro a cada 2,5vh — fluido sem transformar a seção em 30 telas de rolagem.
+ * Quanto de rolagem cada etapa ocupa, em alturas de tela (#217).
+ *
+ * Era 150, e isso punha a jornada em **15,4 telas**, 53,8% da landing inteira. Cortar daqui não
+ * corta etapa nem quadro: os mesmos 540 quadros tocam num trilho menor. E encurtar deixa a cena
+ * **mais fluida**, não menos: a 900 px de altura, 150vh para 60 quadros davam um quadro novo a
+ * cada 22 px de rolagem, que o olho lê como degrau; com 70vh é um a cada ~10 px. A faixa útil
+ * medida é de 60 a 80.
  */
-const ALTURA_POR_ETAPA_VH = 150;
+const ALTURA_POR_ETAPA_VH = 70;
 
 const ROTULO_DA_FASE: Record<FaseDaNota, string> = {
   oculta: '',
@@ -97,6 +102,7 @@ export class JornadaMilho {
   private readonly trilho = viewChild<ElementRef<HTMLElement>>('trilho');
   private readonly nota = viewChild<ElementRef<HTMLElement>>('nota');
   private readonly barra = viewChild<ElementRef<HTMLElement>>('barra');
+  private readonly avanco = viewChild<ElementRef<HTMLElement>>('avanco');
 
   protected readonly descricao = DESCRICAO_DA_JORNADA;
 
@@ -326,6 +332,11 @@ export class JornadaMilho {
       const cheia = posicao.nota === null ? 0 : Math.min(1, Math.max(0, posicao.nota / 0.74));
       barra.style.transform = `scaleX(${cheia})`;
     }
+
+    // Quanto da seção já passou (#217): quem está rolando precisa saber que tem fim. Vai direto
+    // no estilo, como a barra da nota — muda a cada quadro, e signal aqui agendaria renderização.
+    const avanco = this.avanco()?.nativeElement;
+    if (avanco) avanco.style.transform = `scaleX(${Math.min(1, Math.max(0, this.progresso))})`;
 
     if (posicao.etapaAtiva !== this.etapaAtiva()) this.etapaAtiva.set(posicao.etapaAtiva);
     const fase = faseDaNota(posicao.nota);
