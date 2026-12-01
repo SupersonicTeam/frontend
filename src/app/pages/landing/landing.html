@@ -242,8 +242,12 @@
             <span class="cartao-ceres-marca" aria-hidden="true">C</span>
             <span class="ben-texto">
               <span class="apoio">Ceres, a assistente</span>
+              <!-- O cartão tinha aqui "LC 214/2025, art. 137" (#227). Era a terceira vez que
+                   esse mesmo artigo aparecia na página, e as outras duas são o produto
+                   funcionando: o resultado da calculadora e o mockup da seção da Ceres, onde a
+                   citação é link para o Planalto. A faixa `.fundamentos`, logo abaixo do hero,
+                   é onde a base legal vive por aqui. -->
               <span>Soja em grão tem redução de 60% no IBS e na CBS.</span>
-              <span class="cartao-lei">LC 214/2025, art. 137</span>
             </span>
           </div>
 
@@ -424,17 +428,14 @@
           cesta básica tem alíquota zero, e os insumos do Anexo IX têm regra própria na compra, que
           o seu contador confirma. A AgroConIA atende hoje o produtor no regime regular.
         </div>
+        <!-- A lista dos 13 artigos saiu daqui para o rodapé (#227). Ela fechava a seção que
+             explica a conta para quem não lê artigo de lei, e abafava as duas citações que são o
+             produto funcionando: o `data-fonte` de cada produto e o `#resultado-fonte`. O aviso da
+             data fica, porque qualifica o número que acabou de aparecer na tela. -->
         <div class="fontes">
           <span
-            >LC 214/2025, arts. 1º, I e II, 125, 137, 138, 164, 165, 343, 344 e 346 a 348; EC
-            132/2023, ADCT, arts. 125 a 130.
-            <a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm"
-              >Ler no Planalto</a
-            ></span
-          >
-          <span
             >Conforme a lei em {{ dataRevisaoLegal }}. Datas e alíquotas podem mudar com a
-            regulamentação.</span
+            regulamentação. <a href="#base-legal">Base legal completa</a>.</span
           >
         </div>
       </div>
@@ -818,7 +819,10 @@
             <li>
               <svg class="icone" aria-hidden="true"><use href="#i-doc" /></svg
               ><strong>Sobre a lei, com a fonte.</strong
-              ><span>EC 132/2023 e LC 214/2025, com o dispositivo citado e conferido.</span>
+              ><!-- Dizia "EC 132/2023 e LC 214/2025, com o dispositivo citado e conferido", e o
+                   mockup ao lado já mostra os dois dispositivos como link para o Planalto — que é
+                   a mesma afirmação, demonstrada em vez de prometida (#227). -->
+              <span>O dispositivo vem citado e conferido, com link para o texto oficial.</span>
             </li>
             <li>
               <svg class="icone" aria-hidden="true"><use href="#i-chat" /></svg
@@ -1200,6 +1204,7 @@
           <h3>Legal</h3>
           <ul>
             <li><a routerLink="/politica-dados">Política de dados</a></li>
+            <li><a href="#base-legal">Base legal</a></li>
           </ul>
           <p class="apoio">Encarregado de dados: {{ empresa.contato }}</p>
         </div>
@@ -1210,6 +1215,18 @@
           </ul>
         </div>
       </div>
+      <!-- A base legal completa, num lugar só (#227): antes esta lista vivia no meio da seção
+           "reforma". Aqui ela continua pública e indexável, e quem precisa dela chega pelo link
+           da coluna Legal ou pelo ponteiro da calculadora. -->
+      <div class="base-legal" id="base-legal">
+        <h3>Base legal</h3>
+        <p>
+          LC 214/2025, arts. 1º, I e II, 125, 137, 138, 164, 165, 343, 344 e 346 a 348; EC 132/2023,
+          ADCT, arts. 125 a 130.
+          <a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm">Ler no Planalto</a>
+        </p>
+      </div>
+
       <div class="linha-final">
         <span>Desenvolvido pela Supersonic Team como TCC 2026 · © {{ ano }} GWNext</span>
         <button

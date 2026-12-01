@@ -205,10 +205,6 @@
   font-size: 0.85rem;
   color: var(--fg);
 }
-.cartao-lei {
-  font-size: 0.75rem;
-  color: var(--assist-ink);
-}
 .hero-prova figcaption {
   margin-top: 1rem;
   font-size: 0.8rem;

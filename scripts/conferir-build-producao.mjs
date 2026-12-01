@@ -25,6 +25,8 @@
 // 7. (#212) um marcador de rascunho ("Murillo", `TODO:`, `lorem ipsum`) chegou ao que o navegador
 //    baixa, ou o texto da landing ainda tem um `[falta preencher]` entre colchetes.
 // 8. (#224) a entrada do hero anima `transform`, o que trava o parallax dos cartões.
+// 9. (#227) a base legal voltou a se espalhar pela landing: a lista completa de artigos aparece
+//    em mais de um lugar, ou `art. 137` passa de duas mencoes no texto visivel da pagina.
 //
 // Node puro, sem dependência. Uso: `node scripts/conferir-build-producao.mjs` (depois do build).
 
@@ -172,6 +174,35 @@ if (existsSync(TEMPLATE_DA_LANDING)) {
         'valor real.',
     );
   }
+
+  // 9. (#227) A base legal se espalhou por 11 lugares da landing uma vez, com `art. 137` em
+  // quatro deles. O remedio nao e proibir citacao -- citar a lei e o produto -- e sim manter a
+  // **lista completa** num lugar so e nao repetir a mesma citacao de secao em secao.
+  //
+  // O template e lido como texto visivel: `data-fonte="..."` e atributo, sai junto com as tags,
+  // e e isso que se quer -- a fonte por produto da calculadora e dado, nao citacao na tela.
+  const texto = visivel.replace(/\s+/g, ' ');
+
+  const listaCompleta = (texto.match(/arts\. 1., I e II, 125/g) ?? []).length;
+  if (listaCompleta !== 1) {
+    falhas.push(
+      `a lista completa de artigos da LC 214 aparece ${listaCompleta} vez(es) em landing.html: ` +
+        'ela vive so no bloco "Base legal" do rodape (#base-legal), e o resto da pagina aponta ' +
+        'para la.',
+    );
+  }
+
+  // Dois: o resultado da calculadora e o mockup da secao da Ceres, que sao o produto citando.
+  // O cartao do hero tinha a terceira e ela saiu -- decisao do dono em 30/11, porque a mesma
+  // citacao em tres secoes vira ruido e a base legal do hero ja esta na faixa `.fundamentos`.
+  const TETO_ART_137 = 2;
+  const art137 = (texto.match(/art\. 137/g) ?? []).length;
+  if (art137 > TETO_ART_137) {
+    falhas.push(
+      `"art. 137" aparece ${art137} vezes no texto visivel de landing.html, e o teto e ` +
+        `${TETO_ART_137}: a mesma citacao repetida de secao em secao e o que a #227 veio tirar.`,
+    );
+  }
 }
 
 // 5. O aviso de licença chega ao site, com a versão instalada.
@@ -255,5 +286,5 @@ if (falhas.length) {
 }
 console.log(
   `Build de produção conferido: fileReplacements no lugar, "${DOMINIO}" no bundle e em nenhum ` +
-    'fonte do app; biblioteca de animação fora do carregamento inicial e aviso de licença publicado.',
+    'fonte do app; biblioteca de animação fora do carregamento inicial, aviso de licença publicado e base legal num lugar só.',
 );
