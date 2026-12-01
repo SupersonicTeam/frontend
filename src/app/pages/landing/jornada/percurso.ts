@@ -60,6 +60,15 @@ export function montarPercurso(etapas: readonly EtapaJornada[], fusao: number): 
 export interface Camada {
   etapa: number;
   quadro: number;
+  /**
+   * Quanto do caminho até o quadro **seguinte** já foi andado, de 0 a 1 (#226). Quem pinta desenha
+   * o `quadro` e, por cima, o `quadro + 1` com `alfa * fracao`: é o que tira o degrau de uma
+   * sequência de 60 quadros espalhada por 150vh, sem precisar de um único quadro novo.
+   *
+   * Zero quando não há seguinte para misturar: no último quadro da etapa, na etapa de um quadro só
+   * e no trecho da nota, que **segura** o último quadro em vez de andar.
+   */
+  fracao: number;
   alfa: number;
 }
 
@@ -79,9 +88,28 @@ const suave = (t: number) => {
   return x * x * (3 - 2 * x);
 };
 
-function quadroDoTrecho(trecho: Trecho, u: number, quadros: number): number {
-  if (trecho.tipo === 'nota') return quadros - 1;
-  return Math.round(limitar(u) * (quadros - 1));
+/**
+ * Quanto de um quadro já conta como "chegou nele". O `posicaoDoPercurso` encurta o fim do percurso
+ * numa fração para o último trecho continuar sendo o da vez (o `1e-6` lá embaixo), e sem isto o fim
+ * da última etapa cairia no quadro 58 com fração 0,99994 em vez de no 59 — o `Math.round` de antes
+ * escondia a sobra. Um milésimo de quadro é invisível na tela e é vinte vezes essa sobra.
+ */
+const TOLERANCIA_DO_QUADRO = 1e-3;
+
+/**
+ * O quadro do trecho no ponto `u` (0 a 1 dentro dele) e a fração até o seguinte. Arredondar para o
+ * mais próximo, como era antes, jogava a fração fora e a cena andava em degraus (#226).
+ */
+function quadroDoTrecho(
+  trecho: Trecho,
+  u: number,
+  quadros: number,
+): { quadro: number; fracao: number } {
+  // A nota **segura** o último quadro: não há seguinte, e fração aqui faria a cena tremer.
+  if (trecho.tipo === 'nota') return { quadro: quadros - 1, fracao: 0 };
+  const exato = limitar(u) * (quadros - 1);
+  const quadro = Math.min(quadros - 1, Math.floor(exato + TOLERANCIA_DO_QUADRO));
+  return { quadro, fracao: Math.max(0, exato - quadro) };
 }
 
 /**
@@ -110,7 +138,7 @@ export function posicaoDoPercurso(
     const quadros = etapas[anterior.etapa]?.quadros ?? 1;
     camadas.push({
       etapa: anterior.etapa,
-      quadro: quadroDoTrecho(anterior, (x - anterior.ini) / anterior.dur, quadros),
+      ...quadroDoTrecho(anterior, (x - anterior.ini) / anterior.dur, quadros),
       alfa: 1,
     });
     mistura = suave((x - atual.ini) / (anterior.ini + anterior.dur - atual.ini));
@@ -118,7 +146,7 @@ export function posicaoDoPercurso(
   const quadros = etapas[atual.etapa]?.quadros ?? 1;
   camadas.push({
     etapa: atual.etapa,
-    quadro: quadroDoTrecho(atual, (x - atual.ini) / atual.dur, quadros),
+    ...quadroDoTrecho(atual, (x - atual.ini) / atual.dur, quadros),
     alfa: mistura,
   });
 

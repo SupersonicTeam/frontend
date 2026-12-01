@@ -235,12 +235,37 @@ export class JornadaMilho {
     this.cena.aoEncerrar(() => observador.disconnect());
     this.ajustarTela(tela);
 
+    // O laço só roda com a seção na tela (#226): ele agendava um quadro a cada quadro de vídeo
+    // durante a landing inteira, com a jornada a dezenas de telas de distância. `naTela` começa
+    // verdadeiro porque a cena só é montada quando o canvas aparece.
     let quadro = 0;
+    let naTela = true;
     const desenhar = () => {
+      if (!naTela) {
+        quadro = 0;
+        return;
+      }
       quadro = requestAnimationFrame(desenhar);
       if (this.sujo) this.pintar(tela, contexto);
     };
-    quadro = requestAnimationFrame(desenhar);
+    const ligarLaco = () => {
+      if (!quadro) quadro = requestAnimationFrame(desenhar);
+    };
+    ligarLaco();
+
+    const deOlho = new IntersectionObserver(
+      (entradas) => {
+        naTela = entradas.some((entrada) => entrada.isIntersecting);
+        // Voltando à tela, a cena pode ter perdido quadros de rolagem: repinta antes de seguir.
+        if (naTela) {
+          this.sujo = true;
+          ligarLaco();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    deOlho.observe(tela);
+    this.cena.aoEncerrar(() => deOlho.disconnect());
     this.cena.aoEncerrar(() => cancelAnimationFrame(quadro));
   }
 
@@ -280,6 +305,15 @@ export class JornadaMilho {
       const { x, y, w, h } = encaixeCobrindo(imagem.width, imagem.height, tela.width, tela.height);
       contexto.globalAlpha = camada.alfa;
       contexto.drawImage(imagem as CanvasImageSource, x, y, w, h);
+
+      // E o quadro seguinte por cima, na fração que falta para ele (#226): é o que tira o degrau
+      // de 60 quadros espalhados por 150vh, e custa um `drawImage`. Mesmo encaixe — a sequência
+      // inteira tem um tamanho só. Se o seguinte ainda não chegou, fica só este, como antes.
+      if (camada.fracao <= 0) continue;
+      const seguinte = this.store.quadro(camada.etapa, camada.quadro + 1);
+      if (!seguinte) continue;
+      contexto.globalAlpha = camada.alfa * camada.fracao;
+      contexto.drawImage(seguinte as CanvasImageSource, x, y, w, h);
     }
     contexto.globalAlpha = 1;
 
